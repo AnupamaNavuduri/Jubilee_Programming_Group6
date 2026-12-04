@@ -424,6 +424,26 @@ class Main:
     def __init__(self):
         pygame.init()
 
+        # Load sound effects from the same folder as this Python file.
+        self.menu_button_sound = None
+        self.winner_sound = None
+        sound_folder = Path(__file__).resolve().parent
+
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+
+            self.menu_button_sound = pygame.mixer.Sound(
+                str("menu_button.mp3")
+            )
+            self.winner_sound = pygame.mixer.Sound(
+                str("winner.mp3")
+            )
+        except pygame.error as error:
+            print(f"Could not load sound effects: {error}")
+
+        self.winner_sound_played = False
+
         self.screen = pygame.display.set_mode((960, 720))
         pygame.display.set_caption("Jubilee!")
 
@@ -643,10 +663,16 @@ class Main:
     def handle_click(self, position):
         if self.game is None:
             if self.singleButton.collidepoint(position):
+                if self.menu_button_sound:
+                    self.menu_button_sound.play()
                 self.game = CoreLogic(True)
+                self.winner_sound_played = False
 
             elif self.multiButton.collidepoint(position):
+                if self.menu_button_sound:
+                    self.menu_button_sound.play()
                 self.game = CoreLogic(False)
+                self.winner_sound_played = False
 
             return
 
@@ -702,6 +728,17 @@ class Main:
 
         while running:
             self.background.draw(self.screen)
+
+            # Play the winner sound once, and only when Player 1 wins.
+            if (
+                self.game is not None
+                and self.game.winner is not None
+                and self.game.winner.name == "Player 1"
+                and not self.winner_sound_played
+            ):
+                if self.winner_sound:
+                    self.winner_sound.play()
+                self.winner_sound_played = True
 
             if self.game is None:
                 drawText(
